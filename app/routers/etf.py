@@ -19,7 +19,7 @@ async def etf_price_update(x_job_secret: Annotated[str | None, Header(convert_un
             status_code=403,
             detail="Forbidden"
         )
-    isin_list = await db.investments_new.distinct("isin")
+    isin_list = await db.investments.distinct("isin")
     quotes = await asyncio.gather(*(update_etf_price(isin) for isin in isin_list))
     quotes = dict(zip(isin_list, quotes))
     return {"status": "success", "quotes": quotes}

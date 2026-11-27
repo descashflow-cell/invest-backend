@@ -21,7 +21,7 @@ async def retrieve_investment(source: str, file: UploadFile = File(...), user=De
         else:
             raise HTTPException(status_code=400, detail="Unsupported source")
 
-        filtered_list = await manage_list(user, investments_list)
+        filtered_list = await manage_list(investments_list)
 
         return {"investments": filtered_list}
     except Exception as e:

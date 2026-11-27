@@ -34,6 +34,7 @@ class InvestmentNewIn(BaseModel):
     amount: float = Field(gt=0)
     portfolio_type: str = Field(min_length=1, max_length=20)
     transaction_id: str = Field(min_length=1, max_length=80)
+    type: str
 
 class PriceStreamRequest(BaseModel):
     isins: list[str]

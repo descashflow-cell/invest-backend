@@ -44,7 +44,7 @@ def retrieve_investment_csv(csv_bytes: bytes) -> list:
                 "date": "date",
                 "name": "name",
                 "symbol": "isin",
-                "type": "type",
+                "type": "op_type",
                 "shares": "shares",
                 "price": "price",
                 "amount": "amount",
@@ -101,7 +101,7 @@ def retrieve_investment_xlsx(xlsx_bytes: bytes) -> list:
                 "Value Date": "date",
                 "Instrument": "name",
                 "Instrument ISIN": "isin",
-                "Buy/Sell": "type",
+                "Buy/Sell": "op_type",
                 "Quantity": "shares",
                 "Price": "price",
                 "Traded Value": "amount",
@@ -113,11 +113,11 @@ def retrieve_investment_xlsx(xlsx_bytes: bytes) -> list:
     )
 
 
-async def manage_list(user, investments: list) -> list:
+async def manage_list(investments: list) -> list:
     filtered_investments = []
     for investment in investments:
         transaction_id = investment.get("transaction_id")
-        await db.investments_new.find_one(
+        await db.investments.find_one(
             {"transaction_id": transaction_id}
         ) or filtered_investments.append(investment)
     return filtered_investments

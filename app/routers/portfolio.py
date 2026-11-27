@@ -39,30 +39,30 @@ async def monthly_portfolio(month: str, user=Depends(get_current_user)):
     return {"total": total, "items": items}
 
 
+# @router.get("/portfolio")
+# async def portfolio(user=Depends(get_current_user)):
+#     items = []
+#     total = 0.0
+#     async for d in db.investments.aggregate(
+#         [
+#             {"$match": {"user_id": user["id"]}},
+#             {"$group": {"_id": "$name", "total": {"$sum": "$amount"}}},
+#             {"$sort": {"total": -1}},
+#         ]
+#     ):
+#         items.append({"name": d["_id"], "total": float(d["total"])})
+#         total += float(d["total"])
+#     return {"total": total, "items": items}
+
+
 @router.get("/portfolio")
 async def portfolio(user=Depends(get_current_user)):
-    items = []
-    total = 0.0
-    async for d in db.investments.aggregate(
-        [
-            {"$match": {"user_id": user["id"]}},
-            {"$group": {"_id": "$name", "total": {"$sum": "$amount"}}},
-            {"$sort": {"total": -1}},
-        ]
-    ):
-        items.append({"name": d["_id"], "total": float(d["total"])})
-        total += float(d["total"])
-    return {"total": total, "items": items}
-
-
-@router.get("/portfolio-new")
-async def portfolio_new(user=Depends(get_current_user)):
     categories = []
     total = 0.0
     total_evaluated = 0.0
     price_map = {}
     docs = (
-        await db.investments_new.find({"user_id": user["id"]}, {"_id": 0, "user_id": 0})
+        await db.investments.find({"user_id": user["id"]}, {"_id": 0, "user_id": 0})
         .sort("date", -1)
         .to_list(1000)
     )
