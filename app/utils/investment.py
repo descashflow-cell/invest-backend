@@ -1,5 +1,5 @@
-import io, asyncio
-from datetime import datetime, UTC
+import io, asyncio, uuid
+from datetime import datetime, timezone, UTC
 
 import pandas as pd
 from app.core.database import db
@@ -7,13 +7,15 @@ from app.core.database import db
 import yfinance as yf
 import justetf_scraping as jes
 
+CASH_ISINS = ["IE00B4ND3602"]
+
 
 def retrieve_investment_csv(csv_bytes: bytes) -> list:
     # Legge il CSV originale
     df = pd.read_csv(io.BytesIO(csv_bytes))
 
     # Filtra le righe desiderate
-    df = df[(df["category"] == "TRADING") & (df["asset_class"] == "FUND")]
+    df = df[(df["category"] == "TRADING") & (df["asset_class"] == "FUND") & (df["type"] == "BUY")]
 
     balances = df.groupby("symbol")["shares"].sum()
     balances[abs(balances) < 1e-8] = 0
@@ -113,13 +115,38 @@ def retrieve_investment_xlsx(xlsx_bytes: bytes) -> list:
     )
 
 
-async def manage_list(investments: list) -> list:
+async def manage_list_and_add(user, investments: list) -> list:
     filtered_investments = []
     for investment in investments:
         transaction_id = investment.get("transaction_id")
         await db.investments.find_one(
-            {"transaction_id": transaction_id}
-        ) or filtered_investments.append(investment)
+            {"transaction_id": transaction_id, "user_id": user["id"]}
+        ) or filtered_investments.append(
+            {
+                "id": str(uuid.uuid4()),
+                "month": investment["date"][:7],
+                "date": investment["date"],
+                "isin": investment["isin"].strip(),
+                "name": investment["name"].strip(),
+                "shares": investment["shares"],
+                "price": investment["price"],
+                "fee": investment["fee"],
+                "amount": investment["amount"],
+                "portfolio_type": "cash" if investment["isin"].strip() in CASH_ISINS else "portfolio",
+                "transaction_id": investment["transaction_id"].strip(),
+                "type": "monthly",
+                "created_at": datetime.now(UTC).isoformat(),
+                "user_id": user["id"],
+            }
+        )
+
+    if len(filtered_investments):
+        await db.investments.insert_many(filtered_investments)
+        isin_list = await db.investments.distinct("isin")
+        await asyncio.gather(*(update_etf_price(isin) for isin in isin_list))
+        for item in filtered_investments:
+            item.pop("user_id")
+            item.pop("_id", None)
     return filtered_investments
 
 
@@ -130,6 +157,7 @@ async def retrieve_etf_price(isin: str) -> dict:
     except Exception as e:
         print(f"Error retrieving ETF price for ISIN {isin}: {e}")
         return None
+
 
 async def update_etf_price(isin: str) -> dict:
     try:
@@ -144,6 +172,7 @@ async def update_etf_price(isin: str) -> dict:
         print(f"Error retrieving ETF price for ISIN {isin}: {e}")
         return None
 
+
 async def quote_listener(isin: str, queue: asyncio.Queue):
     try:
         # iterate_live_quote è un generatore sincrono:
@@ -156,22 +185,21 @@ async def quote_listener(isin: str, queue: asyncio.Queue):
             if quote is None:
                 break
 
-            await queue.put({
-                "isin": quote.isin,
-                "timestamp": quote.timestamp.isoformat(),
-                "exchange": quote.exchange,
-                "currency": quote.currency,
-                "ask": quote.ask,
-                "bid": quote.bid,
-                "mid": quote.mid,
-                "last": quote.last
-            })
+            await queue.put(
+                {
+                    "isin": quote.isin,
+                    "timestamp": quote.timestamp.isoformat(),
+                    "exchange": quote.exchange,
+                    "currency": quote.currency,
+                    "ask": quote.ask,
+                    "bid": quote.bid,
+                    "mid": quote.mid,
+                    "last": quote.last,
+                }
+            )
 
     except asyncio.CancelledError:
         raise
 
     except Exception as e:
-        await queue.put({
-            "isin": isin,
-            "error": str(e)
-        })
+        await queue.put({"isin": isin, "error": str(e)})

@@ -60,6 +60,7 @@ async def portfolio(user=Depends(get_current_user)):
     categories = []
     total = 0.0
     total_evaluated = 0.0
+    fees = 0.0
     price_map = {}
     docs = (
         await db.investments.find({"user_id": user["id"]}, {"_id": 0, "user_id": 0})
@@ -77,6 +78,7 @@ async def portfolio(user=Depends(get_current_user)):
         shares = float(d["shares"])
         invested_price = float(d["amount"])
         evaluated_price = round(shares * current_price, 2)
+        fee = float(d.get("fee") or 0)
         portfolio_type = d["portfolio_type"]
         inv = {
             "name": d["name"],
@@ -84,7 +86,7 @@ async def portfolio(user=Depends(get_current_user)):
             "date": d["date"],
             "total": round(invested_price, 2),
             "shares": shares,
-            "fee": float(d.get("fee") or 0),
+            "fee": fee,
             "evaluated_price": evaluated_price,
             "portfolio_type": portfolio_type,
             "transaction_id": d["transaction_id"],
@@ -109,7 +111,7 @@ async def portfolio(user=Depends(get_current_user)):
             else 0
         )
         cat["profit_perc"] = round(cat_profit_perc, 2)
-        cat["fees"] += round(float(d.get("fee") or 0), 2)
+        cat["fees"] += round(fee, 2)
         asset = next((a for a in cat["assets"] if a["isin"] == isin), None)
         if not asset:
             asset = {
@@ -125,25 +127,28 @@ async def portfolio(user=Depends(get_current_user)):
             cat["assets"].append(asset)
         total += invested_price
         total_evaluated += evaluated_price
+        fees += fee
         asset_invested = asset["invested"] + round(invested_price, 2)
         asset["invested"] = round(asset_invested, 2)
         asset_evaluated = asset["evaluated"] + round(evaluated_price, 2)
         asset["evaluated"] = round(asset_evaluated, 2)
-        asset["fees"] += round(float(d.get("fee") or 0), 2)
+        asset_fees = asset["fees"] + round(fee, 2)
+        asset["fees"] = round(asset_fees, 2)
         asset["total_shares"] += shares
         asset_profit_perc = (
-            ((asset_evaluated - asset_invested) / asset_invested * 100)
-            if asset_invested > 0
+            ((asset_evaluated - (asset_invested + asset_fees)) / (asset_invested + asset_fees) * 100)
+            if (asset_invested + asset_fees) > 0
             else 0
         )
         asset["profit_perc"] = round(asset_profit_perc, 2)
         asset["items"].append(inv)
-    total_profit_perc = ((total_evaluated - total) / total * 100) if total > 0 else 0
+    total_profit_perc = ((total_evaluated - (total + fees)) / (total + fees) * 100) if (total + fees) > 0 else 0
     return {
         "total": {
             "invested": round(total, 2),
             "evaluated": round(total_evaluated, 2),
             "profit_perc": round(total_profit_perc, 2),
+            "fees": round(fees, 2),
         },
         "categories": categories,
     }
