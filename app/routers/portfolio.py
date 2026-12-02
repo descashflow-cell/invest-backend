@@ -90,6 +90,7 @@ async def portfolio(user=Depends(get_current_user)):
             "evaluated_price": evaluated_price,
             "portfolio_type": portfolio_type,
             "transaction_id": d["transaction_id"],
+            "id": d["id"]
         }
         cat = next((c for c in categories if c["type"] == portfolio_type), None)
         if not cat:
