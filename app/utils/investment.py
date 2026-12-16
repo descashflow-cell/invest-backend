@@ -1,13 +1,19 @@
-import io, asyncio, uuid
-from datetime import datetime, timezone, UTC
+import asyncio
+import io
+import uuid
+from datetime import UTC, datetime
 
+import justetf_scraping as jes
 import pandas as pd
+import requests
+from requests.structures import CaseInsensitiveDict
+
 from app.core.database import db
 
-import yfinance as yf
-import justetf_scraping as jes
+CASH_ISINS = ["IE00B4ND3602", "AU000000CASH"]
+CUSTOM_ISINS = ["AU000000CASH"]
 
-CASH_ISINS = ["IE00B4ND3602"]
+TOZ_VALUE = 31.1034768
 
 
 def retrieve_investment_csv(csv_bytes: bytes) -> list:
@@ -161,13 +167,31 @@ async def retrieve_etf_price(isin: str) -> dict:
 
 async def update_etf_price(isin: str) -> dict:
     try:
-        quote = jes.load_live_quote(isin.strip().upper())
-        await db.etf_prices.update_one(
-            {"isin": isin.strip().upper()},
-            {"$set": {"price": quote.bid, "timestamp": quote.timestamp}},
-            upsert=True,
-        )
-        return quote
+        if isin.strip().upper() in CUSTOM_ISINS:
+            url = "https://api.metals.dev/v1/metal/spot?api_key=4UXQMANRCCYHTVO7CDV4282O7CDV4&metal=gold&currency=EUR"
+            headers = CaseInsensitiveDict()
+            headers["Accept"] = "application/json"
+
+            resp = await asyncio.to_thread(requests.get, url, headers=headers)
+            json = resp.json()
+            if json["status"] == "success":
+                price = float(json["rate"]["bid"])
+                print(f"Retrieved gold price for ISIN {isin}: {price}")
+                gram_price = price / TOZ_VALUE
+                await db.etf_prices.update_one(
+                    {"isin": isin.strip().upper()},
+                    {"$set": {"price": gram_price, "timestamp": json["timestamp"]}},
+                    upsert=True,
+                )
+            return json
+        else:
+            quote = jes.load_live_quote(isin.strip().upper())
+            await db.etf_prices.update_one(
+                {"isin": isin.strip().upper()},
+                {"$set": {"price": quote.bid, "timestamp": quote.timestamp}},
+                upsert=True,
+            )
+            return quote
     except Exception as e:
         print(f"Error retrieving ETF price for ISIN {isin}: {e}")
         return None
@@ -203,3 +227,10 @@ async def quote_listener(isin: str, queue: asyncio.Queue):
 
     except Exception as e:
         await queue.put({"isin": isin, "error": str(e)})
+
+async def chart_listener(isin: str):
+    try:
+        chart_data = jes.load_chart(isin.strip().upper(), unclosed=True)
+        return {"status": "success", "isin": isin, "chart_data": chart_data}
+    except Exception as e:
+        return {"status": "fail", "isin": isin, "error": str(e)}

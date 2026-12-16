@@ -33,7 +33,7 @@ class InvestmentNewIn(BaseModel):
     fee: float | None = None
     amount: float = Field(gt=0)
     portfolio_type: str = Field(min_length=1, max_length=20)
-    transaction_id: str = Field(min_length=1, max_length=80)
+    transaction_id: str
     type: str
 
 class PriceStreamRequest(BaseModel):

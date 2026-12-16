@@ -59,10 +59,10 @@ async def investments_new_list(user=Depends(get_current_user)):
 
 @router.post("/investments-new", response_model=InvestmentNewIn)
 async def add_inv_new(payload: InvestmentNewIn, user=Depends(get_current_user)):
-    item = {"id": str(uuid.uuid4()), "date": payload.date, "isin": payload.isin.strip(), "name": payload.name.strip(), "shares": payload.shares,
-            "price": payload.price, "fee": payload.fee, "amount": payload.amount, "type": payload.type.strip(), "transaction_id": payload.transaction_id.strip(),
+    item = {"id": str(uuid.uuid4()), "month": payload.date[:7], "date": payload.date, "isin": payload.isin.strip(), "name": payload.name.strip(), "shares": payload.shares,
+            "price": payload.price, "fee": payload.fee, "amount": payload.amount, "portfolio_type": payload.portfolio_type.strip(), "transaction_id": payload.transaction_id.strip(), "type": payload.type.strip(),
             "created_at": datetime.now(timezone.utc).isoformat(), "user_id": user["id"]}
-    await db.investments_new.insert_one(item)
+    await db.investments.insert_one(item)
     item.pop("user_id"); item.pop("_id", None)
     return item
 
