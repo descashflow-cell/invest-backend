@@ -27,11 +27,12 @@ class ETF(BaseModel):
 class InvestmentNewIn(BaseModel):
     date: str
     isin: str
+    asset_id: str
     name: str = Field(min_length=1, max_length=80)
-    shares: float = Field(gt=0)
-    price: float = Field(gt=0)
+    shares: float | None = None
+    price: float | None = None
     fee: float | None = None
-    amount: float = Field(gt=0)
+    amount: float
     portfolio_type: str = Field(min_length=1, max_length=20)
     transaction_id: str
     type: str

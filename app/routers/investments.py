@@ -59,7 +59,7 @@ async def investments_new_list(user=Depends(get_current_user)):
 
 @router.post("/investments-new", response_model=InvestmentNewIn)
 async def add_inv_new(payload: InvestmentNewIn, user=Depends(get_current_user)):
-    item = {"id": str(uuid.uuid4()), "month": payload.date[:7], "date": payload.date, "isin": payload.isin.strip(), "name": payload.name.strip(), "shares": payload.shares,
+    item = {"id": str(uuid.uuid4()), "month": payload.date[:7], "date": payload.date, "asset_id": payload.asset_id.strip(), "isin": payload.isin.strip(), "name": payload.name.strip(), "shares": payload.shares,
             "price": payload.price, "fee": payload.fee, "amount": payload.amount, "portfolio_type": payload.portfolio_type.strip(), "transaction_id": payload.transaction_id.strip(), "type": payload.type.strip(),
             "created_at": datetime.now(timezone.utc).isoformat(), "user_id": user["id"]}
     await db.investments.insert_one(item)
@@ -71,7 +71,7 @@ async def add_inv_new(payload: InvestmentNewIn, user=Depends(get_current_user)):
 async def add_inv_multiple(payload: list[InvestmentNewIn], user=Depends(get_current_user)):
     items = []
     for p in payload:
-        item = {"id": str(uuid.uuid4()), "month": p.date[:7], "date": p.date, "isin": p.isin.strip(), "name": p.name.strip(), "shares": p.shares,
+        item = {"id": str(uuid.uuid4()), "month": p.date[:7], "date": p.date, "asset_id": p.asset_id.strip(), "isin": p.isin.strip(), "name": p.name.strip(), "shares": p.shares,
                 "price": p.price, "fee": p.fee, "amount": p.amount, "portfolio_type": p.portfolio_type.strip(), "transaction_id": p.transaction_id.strip(), "type": p.type.strip(),
                 "created_at": datetime.now(timezone.utc).isoformat(), "user_id": user["id"]}
         items.append(item)

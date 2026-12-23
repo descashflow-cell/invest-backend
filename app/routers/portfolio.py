@@ -72,10 +72,11 @@ async def portfolio(user=Depends(get_current_user)):
     price_map = dict(zip(isins, prices))
     for d in docs:
         isin = d["isin"]
+        asset_id = d["asset_id"]
         # if price_map.get(isin) is None:
         #     price_map[isin] = await retrieve_etf_price(isin)
-        current_price = float(price_map.get(isin))
-        shares = float(d["shares"])
+        current_price = float(price_map.get(isin) or 0)
+        shares = float(d["shares"] or 0)
         invested_price = float(d["amount"])
         evaluated_price = round(shares * current_price, 2)
         fee = float(d.get("fee") or 0)
@@ -83,6 +84,7 @@ async def portfolio(user=Depends(get_current_user)):
         inv = {
             "name": d["name"],
             "isin": d["isin"],
+            "asset_id": asset_id,
             "date": d["date"],
             "total": round(invested_price, 2),
             "shares": shares,
@@ -113,10 +115,11 @@ async def portfolio(user=Depends(get_current_user)):
         )
         cat["profit_perc"] = round(cat_profit_perc, 2)
         cat["fees"] += round(fee, 2)
-        asset = next((a for a in cat["assets"] if a["isin"] == isin), None)
+        asset = next((a for a in cat["assets"] if a["asset_id"] == asset_id), None)
         if not asset:
             asset = {
                 "isin": isin,
+                "asset_id": asset_id,
                 "name": d["name"],
                 "invested": 0.0,
                 "evaluated": 0.0,

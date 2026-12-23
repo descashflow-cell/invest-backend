@@ -132,6 +132,7 @@ async def manage_list_and_add(user, investments: list) -> list:
                 "id": str(uuid.uuid4()),
                 "month": investment["date"][:7],
                 "date": investment["date"],
+                "asset_id": investment["isin"].strip(),
                 "isin": investment["isin"].strip(),
                 "name": investment["name"].strip(),
                 "shares": investment["shares"],
