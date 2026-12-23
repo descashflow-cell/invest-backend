@@ -2,11 +2,26 @@ from pydantic import BaseModel, Field
 
 
 class InvestmentIn(BaseModel):
+    date: str
+    isin: str
+    asset_id: str
     name: str = Field(min_length=1, max_length=80)
-    amount: float = Field(gt=0)
-    month: str
-    type: str = Field(min_length=1, max_length=20)
+    shares: float | None = None
+    price: float | None = None
+    fee: float | None = None
+    amount: float
+    portfolio_type: str = Field(min_length=1, max_length=20)
+    transaction_id: str
+    type: str
 
+class UpdateInvestmentIn(BaseModel):
+    date: str
+    shares: float | None = None
+    price: float | None = None
+    fee: float | None = None
+    amount: float
+    transaction_id: str
+    type: str
 
 class Investment(BaseModel):
     id: str

@@ -7,7 +7,7 @@ async def get_yearly_ytd(uid: str, year: int) -> dict:
     extra_map = {f["_id"]: f["total"] async for f in db.extra_expenses.aggregate([{"$match": {"month": {"$in": months}, "user_id": uid}}, {"$group": {"_id": "$month", "total": {"$sum": "$amount"}}}])}
     # async for d in db.extra_expenses.aggregate([{"$match": {"month": {"$in": months}, "user_id": uid}}, {"$group": {"_id": "$month", "total": {"$sum": "$amount"}}}]):
     #     extra_map[d["_id"]] = float(d["total"])
-    inv_map = {d["_id"]: d["total"] async for d in db.investments.aggregate([{"$match": {"month": {"$in": months}, "user_id": uid, "type": {"$nin": ["initial", "extra"]}}}, {"$group": {"_id": "$month", "total": {"$sum": "$amount"}}}])}
+    inv_map = {d["_id"]: d["total"] async for d in db.investments.aggregate([{"$match": {"month": {"$in": months}, "user_id": uid, "type": {"$nin": ["initial", "cash"]}}}, {"$group": {"_id": "$month", "total": {"$sum": "$amount"}}}])}
     # async for d in db.investments.aggregate([{"$match": {"month": {"$in": months}, "user_id": uid, "type": {"$nin": ["initial", "extra"]}}}, {"$group": {"_id": "$month", "total": {"$sum": "$amount"}}}]):
     #     inv_map[d["_id"]] = float(d["total"])
     series = []; ti=tf=te=tin=ts=tb=0.0; am=0; best=None; worst=None
@@ -30,7 +30,7 @@ async def get_alltime_ytd(uid: str, year: int) -> dict:
     extra_map = {f["_id"]: f["total"] async for f in db.extra_expenses.aggregate([{"$match": {"user_id": uid}}, {"$group": {"_id":{"$substr":["$month", 0, 4]}, "total": {"$sum": "$amount"}}}])}
     # async for d in db.extra_expenses.aggregate([{"$match": {"month": {"$in": months}, "user_id": uid}}, {"$group": {"_id": "$month", "total": {"$sum": "$amount"}}}]):
     #     extra_map[d["_id"]] = float(d["total"])
-    inv_map = {d["_id"]: d["total"] async for d in db.investments.aggregate([{"$match": {"user_id": uid, "type": {"$nin": ["initial", "extra"]}}}, {"$group": {"_id":{"$substr":["$month", 0, 4]}, "total": {"$sum": "$amount"}}}])}
+    inv_map = {d["_id"]: d["total"] async for d in db.investments.aggregate([{"$match": {"user_id": uid, "type": {"$nin": ["initial", "cash"]}}}, {"$group": {"_id":{"$substr":["$month", 0, 4]}, "total": {"$sum": "$amount"}}}])}
     # async for d in db.investments.aggregate([{"$match": {"month": {"$in": months}, "user_id": uid, "type": {"$nin": ["initial", "extra"]}}}, {"$group": {"_id": "$month", "total": {"$sum": "$amount"}}}]):
     #     inv_map[d["_id"]] = float(d["total"])
     series = []; ti=tf=te=tin=ts=tb=0.0; am=0; best=None; worst=None

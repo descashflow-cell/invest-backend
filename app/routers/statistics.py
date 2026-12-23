@@ -24,7 +24,7 @@ async def summary(month: str, user=Depends(get_current_user)):
     for e in extra: cat[e["category"]] = cat.get(e["category"], 0.0) + e["amount"]
     by_category = [{"category": k, "total": v} for k, v in sorted(cat.items(), key=lambda kv: -kv[1])]
     inv = await db.investments.find({"month": month, "user_id": uid, "type": {"$ne": "initial"}}, {"_id": 0, "user_id": 0}).sort("created_at", -1).to_list(1000)
-    inv_total = sum(x["amount"] for x in inv if x.get("type") != "extra")
+    inv_total = sum(x["amount"] for x in inv if x.get("type") != "cash")
     balance = salary - fixed_total - extra_total - inv_total
     return {"month": month, "incomes": incomes, "fixed_total": fixed_total, "extra_total": extra_total,
             "balance": balance, "fixed_expenses": fixed, "extra_expenses": extra, "by_category": by_category,

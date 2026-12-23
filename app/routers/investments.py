@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.database import db
 from app.dependencies.auth import get_current_user
-from app.models.investment import Investment, InvestmentIn, InvestmentNewIn
+from app.models.investment import Investment, InvestmentIn, InvestmentNewIn, UpdateInvestmentIn
 from app.utils.common import validate_month
 from app.utils.investment import update_etf_price
 
@@ -21,20 +21,18 @@ async def list_inv(month: str, user=Depends(get_current_user)):
 
 @router.post("/investments", response_model=Investment)
 async def add_inv(payload: InvestmentIn, user=Depends(get_current_user)):
-    validate_month(payload.month)
-    item = {"id": str(uuid.uuid4()), "name": payload.name.strip(), "amount": payload.amount,
-            "month": payload.month, "type": payload.type.strip(), "created_at": datetime.now(timezone.utc).isoformat(),
-            "user_id": user["id"]}
+    item = {"id": str(uuid.uuid4()), "month": payload.date[:7], "date": payload.date, "asset_id": payload.asset_id.strip(), "isin": payload.isin.strip(), "name": payload.name.strip(), "shares": payload.shares,
+            "price": payload.price, "fee": payload.fee, "amount": payload.amount, "portfolio_type": payload.portfolio_type.strip(), "transaction_id": payload.transaction_id.strip(), "type": payload.type.strip(),
+            "created_at": datetime.now(timezone.utc).isoformat(), "user_id": user["id"]}
     await db.investments.insert_one(item)
     item.pop("user_id"); item.pop("_id", None)
     return item
 
 @router.put("/investments/{iid}")
-async def update_inv(iid: str, payload: InvestmentIn, user=Depends(get_current_user)):
-    validate_month(payload.month)
+async def update_inv(iid: str, payload: UpdateInvestmentIn, user=Depends(get_current_user)):
     r = await db.investments.update_one(
         {"id": iid, "user_id": user["id"]},
-        {"$set": {"name": payload.name.strip(), "amount": payload.amount, "type": payload.type.strip()}}
+        {"$set": {"month": payload.date[:7], "date": payload.date, "amount": payload.amount, "type": payload.type.strip(), "fee": payload.fee, "price": payload.price, "shares": payload.shares}}
     )
     if r.matched_count == 0: raise HTTPException(404, "Non trovato")
     return {"ok": True}

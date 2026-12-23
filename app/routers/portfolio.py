@@ -78,7 +78,7 @@ async def portfolio(user=Depends(get_current_user)):
         current_price = float(price_map.get(isin) or 0)
         shares = float(d["shares"] or 0)
         invested_price = float(d["amount"])
-        evaluated_price = round(shares * current_price, 2)
+        evaluated_price = float(d["amount"]) if d["name"] == "Liquidity" else round(shares * current_price, 2)
         fee = float(d.get("fee") or 0)
         portfolio_type = d["portfolio_type"]
         inv = {
@@ -92,7 +92,9 @@ async def portfolio(user=Depends(get_current_user)):
             "evaluated_price": evaluated_price,
             "portfolio_type": portfolio_type,
             "transaction_id": d["transaction_id"],
-            "id": d["id"]
+            "id": d["id"],
+            "type": d["type"],
+            "price": d["price"],
         }
         cat = next((c for c in categories if c["type"] == portfolio_type), None)
         if not cat:
